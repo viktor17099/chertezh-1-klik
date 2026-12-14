@@ -4,7 +4,7 @@
 
 **Демо:** https://chertezh-1-klik.netlify.app
 
-![Скриншот «Чертёж 1 клик»](screenshot.png)
+![Скриншот «Чертёж 1 клик»](https://chertezh-1-klik.netlify.app/screenshot.png)
 
 ## Возможности
 
