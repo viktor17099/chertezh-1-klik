@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07070f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Чертёж 1 клик</title>
+<style>
+  :root{
+    --bg:#07070f; --panel:rgba(14,14,28,.82); --line:rgba(140,120,255,.25);
+    --neon:#8a6bff; --cyan:#22e6ff; --pink:#ff3fd1; --txt:#e8e8ff; --muted:#9a9ac0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+  body{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+  #gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:crosshair}
+  .panel{position:fixed;left:0;right:0;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-color:var(--line);z-index:5}
+  #top{top:0;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;
+    border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  #top::-webkit-scrollbar{display:none}
+  #top{overflow-x:hidden}
+  .title{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  @media (max-width:480px){ #top{gap:4px;padding-left:6px;padding-right:6px} #top .ico{width:42px;min-width:42px} #fps{padding:0 4px} .title{font-size:14px} }
+  .title{font-weight:700;font-size:15px;letter-spacing:.5px;white-space:nowrap;margin-right:auto;
+    background:linear-gradient(90deg,var(--cyan),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  #fps{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--cyan);white-space:nowrap;padding:0 6px;
+    border:1px solid var(--line);border-radius:8px;line-height:26px;text-shadow:0 0 6px var(--cyan)}
+  button{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:rgba(30,28,60,.7);
+    color:var(--txt);font-size:14px;padding:0 12px;cursor:pointer;white-space:nowrap;transition:.15s}
+  button:active{transform:scale(.95)}
+  button:disabled{opacity:.35}
+  button.on{border-color:var(--cyan);box-shadow:0 0 10px rgba(34,230,255,.55),inset 0 0 8px rgba(34,230,255,.25);
+    background:rgba(34,230,255,.14)}
+  .ico{font-size:19px;padding:0;width:46px}
+  #bottom{bottom:0;border-top:1px solid var(--line);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);
+    display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .row button{flex:0 0 auto}
+  .lbl{font-size:12px;color:var(--muted);min-width:auto}
+  .val{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--cyan);min-width:36px;text-align:right}
+  input[type=range]{flex:1;min-width:70px;accent-color:var(--pink);height:36px}
+  .swatch{width:40px;height:40px;min-width:40px;border-radius:50%;border:2px solid rgba(255,255,255,.15);padding:0;
+    box-shadow:0 0 8px var(--c,transparent)}
+  .swatch.on{border-color:#fff;box-shadow:0 0 14px var(--c),0 0 4px #fff}
+  #colorWrap{position:relative;width:44px;height:44px;min-width:44px;border-radius:50%;overflow:hidden;
+    border:2px dashed rgba(255,255,255,.4);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+  #color{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;
+    background:var(--bg);z-index:20;font-size:16px}
+  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,18,40,.9);border:1px solid var(--cyan);
+    padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:10}
+  #toast.show{opacity:1}
+  #sizeDot{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+  #sizeDot i{display:block;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--cyan)}
+  @media (min-width:900px){ .title{font-size:18px} }
+  #measure{position:fixed;z-index:6;pointer-events:none;display:none;padding:4px 8px;border-radius:8px;font:13px ui-monospace,Menlo,Consolas,monospace;
+    background:rgba(10,10,24,.85);border:1px solid var(--cyan);color:#fff;white-space:nowrap}
+  body.blueprint{--bg:#0b3d91}
+  body.blueprint .panel{background:rgba(8,40,100,.85)}
+  [hidden]{display:none!important}
+  #fps{position:fixed;left:8px;z-index:4;pointer-events:none;background:rgba(7,7,15,.45);top:calc(env(safe-area-inset-top) + 64px)}
+  .title{flex:1 1 auto}
+  #dtools,#modes,#appmodes{flex-wrap:wrap;overflow-x:visible}
+  #palette{flex-wrap:wrap}
+  @media (max-width:480px){ #top .ico{width:38px;min-width:38px} #top{gap:3px} .title{font-size:15px} #dtools button,#modes button{padding:0 10px} }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="panel" id="top">
+  <div class="title">✦ Чертёж 1 клик</div>
+  <button class="ico" id="undo" title="Отменить" aria-label="Отменить">↶</button>
+  <button class="ico" id="redo" title="Вернуть" aria-label="Вернуть">↷</button>
+  <button class="ico" id="clear" title="Очистить" aria-label="Очистить">🗑</button>
+  <button class="ico" id="save" title="Сохранить PNG" aria-label="Сохранить PNG">💾</button>
+  <button class="ico" id="dataset" title="Сохранить для датасета (PNG + JSON)" aria-label="Сохранить для датасета">📦</button>
+  <button class="ico" id="fs" title="Полный экран" aria-label="Полный экран">⛶</button>
+</div>
+
+<div class="panel" id="bottom">
+  <div class="row" id="appmodes">
+    <button id="mDraft" class="on">📐 Чертёж</button>
+    <button id="mBrush">🖌 Кисти</button>
+  </div>
+  <div class="row" id="dtools">
+    <button data-tool="pencil" class="on">✏️ Карандаш</button>
+    <button data-tool="line">╱ Линия</button>
+    <button data-tool="rect">▭ Прямоуг.</button>
+    <button data-tool="circle">◯ Круг</button>
+    <button data-tool="eraser">Ластик</button>
+    <button id="snap" class="on" title="Привязка к сетке">⊞ Привязка</button>
+    <button id="gridBtn" class="on" title="Показать сетку"># Сетка</button>
+    <button id="theme" title="Синька: белое на синем">▦ Синька</button>
+    <button id="gridSize" title="Шаг сетки">Шаг 32</button>
+  </div>
+  <div class="row" id="modes" hidden>
+    <button data-mode="normal" class="on">Обычная</button>
+    <button data-mode="neon">Неон</button>
+    <button data-mode="soft">Мягкая</button>
+    <button data-mode="eraser">Ластик</button>
+    <button id="rainbow" title="Радуга">🌈 Радуга</button>
+    <button id="mirror" title="Зеркало по горизонтали">⇋ Зеркало</button>
+    <button id="kaleido" title="Калейдоскоп, 6 лучей">✱ Калейдоскоп</button>
+  </div>
+  <div class="row">
+    <span class="lbl">Размер</span>
+    <span id="sizeDot"><i></i></span>
+    <input type="range" id="size" min="2" max="160" value="4" aria-label="Размер кисти">
+    <span class="val" id="sizeVal">24</span>
+    <span class="lbl">Прозр.</span>
+    <input type="range" id="opacity" min="5" max="100" value="100" aria-label="Прозрачность">
+    <span class="val" id="opVal">100%</span>
+  </div>
+  <div class="row" id="palette">
+    <span id="colorWrap" title="Свой цвет"><input type="color" id="color" value="#22e6ff" aria-label="Свой цвет"></span>
+  </div>
+</div>
+
+<span id="fps" title="Кадров в секунду">— FPS</span>
+<div id="measure"></div>
+<div id="toast"></div>
+<div id="err"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
